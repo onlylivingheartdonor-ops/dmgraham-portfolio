@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading a Wiring Diagram and Testing a Circuit</title>
+<style>
+:root{
+  --ink:#1b2a41; --ink2:#324a69; --teal:#0f8b8d; --tealdk:#0a6567; --amber:#f2a900; --red:#c8372d;
+  --green:#2e7d32; --bg:#f4f6f8; --card:#ffffff; --line:#c9d2dc; --muted:#5b6b7c;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0e1726;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;width:1280px;height:720px;background:var(--bg);transform-origin:center center;overflow:hidden;box-shadow:0 0 40px rgba(0,0,0,.5)}
+#top{position:absolute;left:0;right:0;top:0;height:64px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 40px}
+#top .brand{font-size:20px;letter-spacing:.04em;text-transform:uppercase;color:#cfd9e6}
+#top .brand b{color:var(--amber)}
+#top .count{font-size:18px;color:#cfd9e6}
+#bottom{position:absolute;left:0;right:0;bottom:0;height:72px;background:#fff;border-top:1px solid var(--line);display:flex;align-items:center;gap:24px;padding:0 40px}
+#bar{flex:1;height:10px;background:#e1e7ee;border-radius:5px;overflow:hidden}
+#barfill{height:100%;width:0;background:var(--teal);transition:width .3s}
+button{font-family:inherit;cursor:pointer}
+.nav{font-size:20px;font-weight:600;padding:10px 26px;border-radius:8px;border:2px solid var(--ink);background:#fff;color:var(--ink)}
+.nav.primary{background:var(--ink);color:#fff}
+.nav:disabled{opacity:.35;cursor:not-allowed}
+.nav:focus-visible,.btn:focus-visible,.card:focus-visible,.sym:focus-visible,.tab:focus-visible,.chip:focus-visible,.drop:focus-visible,.opt:focus-visible,.pt:focus-visible{outline:4px solid var(--amber);outline-offset:2px}
+.slide{display:none;position:absolute;left:0;right:0;top:64px;bottom:72px;padding:22px 48px;overflow-x:hidden;overflow-y:auto}
+.slide.active{display:block}
+h1{font-size:54px;line-height:1.1;margin:0 0 16px}
+h2{font-size:36px;margin:0 0 6px;color:var(--ink)}
+h2:focus{outline:none}
+.lead{font-size:22px;color:var(--muted);margin:0 0 18px}
+p{font-size:21px;line-height:1.4;margin:0 0 12px}
+.btn{font-size:20px;font-weight:600;padding:10px 22px;border-radius:8px;border:none;background:var(--teal);color:#fff}
+.btn:hover{background:var(--tealdk)}
+.btn.alt{background:#fff;color:var(--ink);border:2px solid var(--ink)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.hint{font-size:18px;color:var(--muted)}
+.tag{display:inline-block;font-size:16px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tealdk)}
+
+/* title slide */
+#s1{background:linear-gradient(135deg,var(--ink) 0%,#24425f 100%);color:#fff;padding:0}
+#s1 .wrap{position:absolute;left:80px;top:90px;width:760px}
+#s1 .tag{color:var(--amber);font-size:20px}
+#s1 h1{color:#fff}
+#s1 .sub{font-size:26px;color:#cfd9e6;margin-bottom:34px}
+#s1 .btn{font-size:26px;padding:14px 40px;background:var(--amber);color:var(--ink)}
+#s1 svg{position:absolute;right:50px;top:120px;width:360px;height:360px;opacity:.9}
+
+/* objectives */
+.objs{display:flex;gap:24px;margin-top:20px}
+.obj{flex:1;background:var(--card);border-radius:12px;padding:24px;border-top:8px solid var(--teal);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.obj .n{font-size:46px;font-weight:700;color:var(--teal);line-height:1}
+.obj p{margin-top:10px}
+.meta{margin-top:26px;font-size:20px;color:var(--muted)}
+
+/* cards (safety) */
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:14px}
+.card{text-align:left;background:var(--card);border:2px solid var(--line);border-left:10px solid var(--amber);border-radius:12px;padding:16px 20px;min-height:150px;color:var(--ink)}
+.card .t{font-size:25px;font-weight:700;display:block}
+.card .b{display:none;font-size:20px;line-height:1.35;margin-top:8px}
+.card .c{font-size:18px;color:var(--teal);font-weight:600;display:block;margin-top:8px}
+.card.open{border-left-color:var(--green);background:#f8fbf8}
+.card.open .b{display:block;animation:fadein .75s linear}
+.card.open .c{display:none}
+
+/* two-column layouts */
+.cols{display:flex;gap:28px;margin-top:10px}
+.panel{background:var(--card);border-radius:12px;padding:18px 22px;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.svgbox{background:#fff;border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,.08);padding:6px}
+
+/* symbols */
+.syms{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:600px}
+.sym{background:#fff;border:2px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center;font-size:19px;font-weight:600;color:var(--ink)}
+.sym svg{display:block;margin:0 auto 4px;width:130px;height:70px}
+.sym.sel{border-color:var(--teal);box-shadow:0 0 0 3px rgba(15,139,141,.25)}
+.sym.seen::after{content:" \2713";color:var(--green)}
+#symInfo{flex:1;min-height:340px}
+#symInfo h3{font-size:30px;margin:0 0 8px}
+.k{font-weight:700;color:var(--tealdk)}
+
+/* path stepper */
+.steps{display:flex;gap:10px;margin:12px 0}
+.dot{width:38px;height:38px;border-radius:50%;background:#e1e7ee;color:var(--ink);font-weight:700;font-size:19px;display:flex;align-items:center;justify-content:center}
+.dot.on{background:var(--amber)}
+.dot.done{background:var(--teal);color:#fff}
+.wire{fill:none;stroke:#5a6b7d;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;transition:stroke .75s linear,stroke-width .75s linear}
+.part{fill:#fff;stroke:#5a6b7d;stroke-width:4;transition:stroke .75s linear,stroke-width .75s linear}
+.lbl{font-size:16px;font-weight:700;fill:var(--ink2);font-family:inherit}
+.seg.on .wire{stroke:var(--amber);stroke-width:9}
+.seg.on .part{stroke:var(--amber);stroke-width:7}
+.seg.done .wire{stroke:var(--teal);stroke-width:7}
+.seg.done .part{stroke:var(--teal);stroke-width:5}
+/* motion: linear fades at 0.75 s, built in reading order */
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@keyframes flashout{from{opacity:.9}to{opacity:0}}
+@keyframes pop{from{transform:scale(.85)}to{transform:scale(1)}}
+@keyframes shake{0%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}100%{transform:translateX(0)}}
+.slide.active{animation:fadein .5s linear}
+.fx{animation:fadein .75s linear both}
+.refade{animation:fadein .75s linear}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* meter basics */
+.tabs{display:flex;flex-direction:column;gap:12px;width:250px}
+.tab{font-size:22px;font-weight:700;text-align:left;padding:16px 18px;border-radius:10px;border:2px solid var(--line);background:#fff;color:var(--ink)}
+.tab.sel{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tbl{width:100%;border-collapse:collapse;font-size:20px}
+.tbl td{padding:7px 6px;border-bottom:1px solid #e1e7ee;vertical-align:top}
+.tbl td:first-child{font-weight:700;width:150px;color:var(--tealdk)}
+.rule{margin-top:10px;background:#fff7e0;border-left:8px solid var(--amber);border-radius:8px;padding:12px 18px;font-size:21px;font-weight:600}
+
+/* simulator */
+.pt{cursor:pointer}
+.pt circle{fill:var(--ink);stroke:#fff;stroke-width:3}
+.pt text{fill:#fff;font-weight:700;font-size:18px;text-anchor:middle;dominant-baseline:central}
+.pt.seen circle{fill:var(--teal)}
+.pt.cur circle{fill:var(--amber);stroke:var(--ink)}
+.pt.cur text{fill:var(--ink)}
+.faultopt{display:block;font-size:18px;margin:4px 0;cursor:pointer}
+.faultopt input{transform:scale(1.3);margin-right:10px}
+.lcd{background:#cfd8c4;border:4px solid var(--ink);border-radius:10px;padding:4px 14px;font-family:"Consolas","Courier New",monospace;text-align:right}
+.lcd .v{font-size:44px;font-weight:700;color:#1d2a1d;line-height:1.1}
+.lcd .m{font-size:15px;color:#3a4a3a;text-align:left}
+#log{font-size:17px;margin:6px 0 0;padding:0;list-style:none;display:flex;gap:14px;flex-wrap:wrap}
+#log li{background:#e8eef4;border-radius:6px;padding:3px 10px;font-weight:600}
+#diag{margin-top:6px;padding:8px 12px;border-radius:8px;background:#eaf6f6;border-left:8px solid var(--teal);font-size:17px;line-height:1.3;min-height:60px}
+.mk{display:none}
+.mk.show{display:block;animation:fadein .75s linear}
+.mk .flash{display:none}
+.mk.show .flash{display:block;animation:flashout .75s linear both}
+.mk text{fill:var(--red);font-weight:700;font-size:16px}
+.mk .x{stroke:var(--red);stroke-width:6;stroke-linecap:round;fill:none}
+
+/* matching */
+.mrow{display:flex;align-items:center;gap:18px;margin:6px 0}
+.reading{flex:1;background:#fff;border:2px solid var(--line);border-radius:10px;padding:7px 14px;font-size:19px;line-height:1.3}
+.reading b{display:block;color:var(--tealdk);font-size:17px;letter-spacing:.05em;text-transform:uppercase}
+.arrow{font-size:30px;color:var(--muted)}
+.drop{width:380px;min-height:56px;border:3px dashed #9fb0c2;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:19px;color:var(--muted);background:#fff;padding:4px}
+.drop.over{border-color:var(--teal);background:#eaf6f6}
+.pool{display:flex;gap:14px;margin-top:8px;flex-wrap:wrap;align-items:center;min-height:50px}
+.chip{background:var(--ink);color:#fff;border:none;border-radius:30px;padding:9px 20px;font-size:20px;font-weight:600;cursor:grab}
+.chip.sel{background:var(--amber);color:var(--ink)}
+.chip.ok{background:var(--green);cursor:default;animation:pop .35s ease-out}
+.chip.bad{background:var(--red);animation:shake .4s linear}
+#mmsg{font-size:20px;font-weight:600;min-height:28px;margin-top:0}
+
+/* quiz */
+#quiz .qn{font-size:18px;color:var(--muted);font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+#quiz .q{font-size:27px;font-weight:600;margin:6px 0 16px;line-height:1.3}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.opt{text-align:left;font-size:21px;padding:14px 18px;border-radius:10px;border:2px solid var(--line);background:#fff;color:var(--ink);min-height:74px}
+.opt:hover:not(:disabled){border-color:var(--teal)}
+.opt.right{border-color:var(--green);background:#eef7ee}
+.opt.wrong{border-color:var(--red);background:#fbeeed}
+#fb{margin-top:14px;font-size:21px;line-height:1.35;min-height:84px}
+#fb b.r{color:var(--green)} #fb b.w{color:var(--red)}
+.score{font-size:60px;font-weight:700;color:var(--teal)}
+
+/* summary */
+.take{display:flex;gap:18px;margin-top:14px}
+.take .panel{flex:1;border-top:8px solid var(--teal)}
+.take .panel b{font-size:23px;display:block;margin-bottom:6px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="top"><div class="brand">Automotive Electrical Basics <b>|</b> Module Sample</div><div class="count" id="count">1 / 10</div></div>
+
+  <!-- 1 TITLE -->
+  <section class="slide active" id="s1" data-title="Title">
+    <div class="wrap">
+      <div class="tag">Automotive Electrical Basics</div>
+      <h1>Reading a Wiring Diagram and Testing a Circuit</h1>
+      <div class="sub">A hands-on module for entry-level technicians<br>About 8 minutes</div>
+      <button class="btn" id="startBtn">Start</button>
+    </div>
+    <svg viewBox="0 0 360 360" aria-hidden="true">
+      <path d="M40 80 H320 V280 H40 Z" fill="none" stroke="#f2a900" stroke-width="10" stroke-linejoin="round"/>
+      <rect x="20" y="130" width="40" height="100" rx="6" fill="#fff"/>
+      <rect x="140" y="64" width="80" height="32" rx="6" fill="#fff"/>
+      <circle cx="320" cy="180" r="38" fill="#ffd54a" stroke="#fff" stroke-width="6"/>
+      <path d="M296 156 L344 204 M344 156 L296 204" stroke="#fff" stroke-width="6"/>
+    </svg>
+  </section>
+
+  <!-- 2 OBJECTIVES -->
+  <section class="slide" id="s2" data-title="Objectives">
+    <span class="tag">Objectives</span>
+    <h2 tabindex="-1">What you will be able to do</h2>
+    <p class="lead">By the end of this module you will be able to:</p>
+    <div class="objs">
+      <div class="obj"><div class="n">1</div><p>Identify the parts of a basic circuit on a wiring diagram and trace the path current takes through it.</p></div>
+      <div class="obj"><div class="n">2</div><p>Choose the right meter setting and test points to take a measurement.</p></div>
+      <div class="obj"><div class="n">3</div><p>Use voltage readings to find an open circuit, a high-resistance connection, or a bad ground.</p></div>
+    </div>
+    <div class="meta">Includes one simulation, one matching activity and a 5-question check (80% to pass). Narration is not used; everything is on screen.</div>
+  </section>
+
+  <!-- 3 SAFETY -->
+  <section class="slide" id="s3" data-title="Safety">
+    <span class="tag">Safety first</span>
+    <h2 tabindex="-1">Before you put a probe on anything</h2>
+    <p class="lead">Select each card to read it. <span class="hint" id="safeCount">Read 0 of 4</span></p>
+    <div class="cards" id="safeCards">
+      <button class="card"><span class="t">1. Know the circuit</span><span class="c">Select to read</span><span class="b">Find out what the circuit controls before you test it. Airbag (SRS) circuits and other protected systems have their own service-information warnings. Follow them; do not probe those circuits with a general-purpose meter.</span></button>
+      <button class="card"><span class="t">2. Pick the right tool</span><span class="c">Select to read</span><span class="b">Use a digital multimeter. Do not use a test lamp on computer-controlled circuits, because the extra current it draws can damage a module.</span></button>
+      <button class="card"><span class="t">3. Protect the wiring</span><span class="c">Select to read</span><span class="b">Back-probe connectors from behind, or use the correct adapter leads. Piercing wire insulation lets moisture in and causes the next failure.</span></button>
+      <button class="card"><span class="t">4. Protect yourself</span><span class="c">Select to read</span><span class="b">Take off rings and watches. Keep leads, hands and sleeves clear of belts, fans and hot exhaust parts, and clear of anything that can start moving when the circuit comes on.</span></button>
+    </div>
+  </section>
+
+  <!-- 4 SYMBOLS -->
+  <section class="slide" id="s4" data-title="Diagram symbols">
+    <span class="tag">Reading the diagram</span>
+    <h2 tabindex="-1">Six symbols you will see on every diagram</h2>
+    <p class="lead">Select a symbol. <span class="hint" id="symCount">Viewed 0 of 6</span></p>
+    <div class="cols">
+      <div class="syms" id="symGrid"></div>
+      <div class="panel" id="symInfo"><p>Select a symbol to see what it means and what it does in the circuit.</p></div>
+    </div>
+  </section>
+
+  <!-- 5 PATH -->
+  <section class="slide" id="s5" data-title="Following the path">
+    <span class="tag">Reading the diagram</span>
+    <h2 tabindex="-1">Every working circuit is a complete loop</h2>
+    <div class="cols">
+      <div class="svgbox" id="pathSvg" style="width:740px"></div>
+      <div style="flex:1">
+        <div class="steps" id="pathDots"></div>
+        <div class="panel" style="min-height:190px"><p id="pathTxt"></p></div>
+        <div id="pBtns" style="margin-top:14px;display:flex;gap:12px">
+          <button class="btn alt" id="pPrev">Previous step</button>
+          <button class="btn" id="pNext">Next step</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 METER BASICS -->
+  <section class="slide" id="s6" data-title="Meter settings">
+    <span class="tag">Using the meter</span>
+    <h2 tabindex="-1">Three settings do most of the work</h2>
+    <div class="cols">
+      <div class="tabs" id="mTabs">
+        <button class="tab sel" data-m="0">DC volts</button>
+        <button class="tab" data-m="1">Resistance (ohms)</button>
+        <button class="tab" data-m="2">Continuity</button>
+      </div>
+      <div class="panel" style="width:290px;text-align:center">
+        <svg viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="Meter dial">
+          <circle cx="120" cy="125" r="86" fill="#1b2a41"/>
+          <g id="knob" style="transition:transform .75s linear;transform-origin:120px 125px">
+            <circle cx="120" cy="125" r="54" fill="#324a69" stroke="#fff" stroke-width="3"/>
+            <path d="M120 125 L120 80" stroke="#f2a900" stroke-width="8" stroke-linecap="round"/>
+          </g>
+          <text x="22" y="56" fill="#1b2a41" font-size="22" font-weight="700">V&#8212;</text>
+          <text x="109" y="28" fill="#1b2a41" font-size="24" font-weight="700">&#937;</text>
+          <text x="190" y="56" fill="#1b2a41" font-size="22" font-weight="700">)))</text>
+        </svg>
+      </div>
+      <div class="panel" style="flex:1">
+        <div id="mBody"></div>
+      </div>
+    </div>
+    <div class="rule">Rule of thumb: volts on a live circuit. Ohms and continuity only with the power off.</div>
+  </section>
+
+  <!-- 7 SIMULATOR -->
+  <section class="slide" id="s7" data-title="Test the circuit">
+    <span class="tag">Simulation</span>
+    <h2 tabindex="-1">Test the circuit</h2>
+    <p class="lead" style="margin-bottom:2px;font-size:20px">Pick a case, then touch the red lead to each test point (A to D). The black lead stays on chassis ground.</p>
+    <div class="cols" style="margin-top:4px">
+      <div style="width:740px"><div class="svgbox" id="simSvg" style="width:740px"></div><div class="hint" style="margin-top:6px;font-size:16px">Wire color = voltage you measured: gray is 0 V, deep orange is battery voltage.</div></div>
+      <div style="flex:1">
+        <div class="panel" style="padding:10px 16px">
+          <label class="faultopt"><input type="radio" name="fault" value="normal" checked> Case 1: Working circuit (baseline)</label>
+          <label class="faultopt"><input type="radio" name="fault" value="fuse"> Case 2: Lamp will not light</label>
+          <label class="faultopt"><input type="radio" name="fault" value="resist"> Case 3: Lamp is dim</label>
+          <label class="faultopt"><input type="radio" name="fault" value="ground"> Case 4: Lamp will not light (again)</label>
+        </div>
+        <div class="lcd" style="margin-top:10px">
+          <div class="m" id="lcdMeta">DC VOLTS &middot; select a test point</div>
+          <div class="v" id="lcdVal">--.-</div><span class="sr" id="lcdSr" aria-live="polite"></span>
+        </div>
+        <ul id="log"></ul>
+        <div id="diag">Probe all four points to unlock the diagnosis.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 MATCHING -->
+  <section class="slide" id="s8" data-title="Match readings">
+    <span class="tag">Practice</span>
+    <h2 tabindex="-1">Match each set of readings to its cause</h2>
+    <p class="lead" style="margin-bottom:4px">Drag a cause onto a reading, or select a cause and then select the box. One cause does not belong.</p>
+    <div id="mrows"></div>
+    <div class="pool" id="pool"></div>
+    <div id="mBtns" style="display:flex;gap:14px;align-items:center;margin-top:4px">
+      <button class="btn" id="mCheck">Check answers</button>
+      <div id="mmsg" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- 9 QUIZ -->
+  <section class="slide" id="s9" data-title="Knowledge check">
+    <div id="quiz"></div>
+  </section>
+
+  <!-- 10 SUMMARY -->
+  <section class="slide" id="s10" data-title="Summary">
+    <span class="tag">Summary</span>
+    <h2 tabindex="-1">What to take back to the shop</h2>
+    <div class="take">
+      <div class="panel"><b>Trace the loop</b>Power, fuse, switch, load, then ground. If any link is open, nothing runs.</div>
+      <div class="panel"><b>Match the setting</b>Volts on a live circuit. Ohms and continuity with the power off.</div>
+      <div class="panel"><b>Follow the voltage</b>The fault is where good voltage turns into bad voltage, or where it should reach ground and does not.</div>
+    </div>
+    <div class="panel" style="margin-top:22px;display:flex;align-items:center;gap:30px">
+      <div><div class="hint">Your knowledge check score</div><div class="score" id="finalScore">Not taken</div></div>
+      <div style="flex:1"><p id="finalMsg" style="margin:0">Complete the knowledge check on the previous slide to see your result here.</p></div>
+      <button class="btn alt" id="restart">Restart module</button>
+    </div>
+  </section>
+
+  <div id="bottom">
+    <button class="nav" id="back">Back</button>
+    <div id="bar"><div id="barfill"></div></div>
+    <button class="nav primary" id="next">Next</button>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var slides=$$(".slide"), cur=0, quizScore=null;
+
+/* ---------- scaling ---------- */
+function fit(){
+  var s=Math.min(window.innerWidth/1280,window.innerHeight/720);
+  $("#stage").style.transform="translate(-50%,-50%) scale("+s+")";
+}
+window.addEventListener("resize",fit); fit();
+
+/* ---------- navigation ---------- */
+function go(n){
+  if(n<0||n>=slides.length) return;
+  slides[cur].classList.remove("active");
+  cur=n;
+  slides[cur].classList.add("active");
+  $("#count").textContent=(cur+1)+" / "+slides.length;
+  $("#barfill").style.width=((cur+1)/slides.length*100)+"%";
+  $("#back").disabled=(cur===0);
+  $("#next").disabled=(cur===slides.length-1);
+  var h=$("h2",slides[cur]); if(h) h.focus();
+  if(cur===9) updateSummary();
+}
+$("#back").addEventListener("click",function(){go(cur-1)});
+$("#next").addEventListener("click",function(){go(cur+1)});
+$("#startBtn").addEventListener("click",function(){go(1)});
+document.addEventListener("keydown",function(e){
+  var t=e.target&&e.target.tagName;
+  if(t==="INPUT"||t==="TEXTAREA") return;
+  if(e.key==="ArrowRight") go(cur+1);
+  if(e.key==="ArrowLeft") go(cur-1);
+});
+$("#back").disabled=true;
+$("#barfill").style.width="10%";
+
+/* ---------- shared circuit drawing ---------- */
+function circuitSVG(p,pts){
+  var s='<svg viewBox="0 0 760 380" width="728" height="364" role="img" aria-label="Wiring diagram: battery, fuse, switch and lamp with a chassis ground return">';
+  s+='<g class="seg" data-s="1"><rect class="part" x="45" y="130" width="100" height="110" rx="8" style="fill:#1b2a41"/>'+
+     '<text x="95" y="176" text-anchor="middle" style="fill:#fff;font-weight:700;font-size:16px">BATTERY</text>'+
+     '<text x="95" y="200" text-anchor="middle" style="fill:#f2a900;font-weight:700;font-size:18px">12 V</text>'+
+     '<text x="118" y="122" class="lbl" style="fill:#c8372d;font-size:22px">+</text>'+
+     '<path class="wire" data-w="A" d="M95 130 V60 H200"/></g>';
+  s+='<g class="seg" data-s="2"><rect class="part" x="200" y="44" width="80" height="32" rx="6"/>'+
+     '<path d="M212 60 q9 -14 18 0 t18 0 t18 0" fill="none" stroke="#5a6b7d" stroke-width="3"/>'+
+     '<text x="240" y="104" text-anchor="middle" class="lbl">FUSE</text>'+
+     '<path class="wire" data-w="B" d="M280 60 H380"/></g>';
+  s+='<g class="seg" data-s="3"><circle class="part" cx="380" cy="60" r="7" style="fill:#5a6b7d"/><circle class="part" cx="470" cy="60" r="7" style="fill:#5a6b7d"/>'+
+     '<path class="wire" id="'+p+'blade" d="M380 60 L466 60" style="stroke-width:6;transform-origin:380px 60px;transform:rotate(-28deg);transition:transform .75s linear"/>'+
+     '<text x="425" y="104" text-anchor="middle" class="lbl">SWITCH</text>'+
+     '<path class="wire" data-w="C" d="M470 60 H640 V144"/></g>';
+  s+='<g class="seg" data-s="4"><circle id="'+p+'glow" cx="640" cy="180" r="52" style="fill:#ffd54a;opacity:0;transition:opacity .75s linear"/>'+
+     '<circle class="part" cx="640" cy="180" r="36"/><path class="wire" d="M614 154 L666 206 M666 154 L614 206" style="stroke-width:4"/>'+
+     '<text x="588" y="186" text-anchor="end" class="lbl">LAMP</text></g>';
+  s+='<g class="seg" data-s="5"><path class="wire" data-w="D" d="M640 216 V300"/><path class="wire" d="M95 240 V300"/>'+
+     '<path class="wire" d="M60 300 H680" style="stroke-dasharray:14 8"/>'+
+     '<path class="wire" d="M95 300 V312 M80 312 H110 M86 320 H104 M92 328 H98" style="stroke-width:4"/>'+
+     '<path class="wire" d="M640 300 V312 M625 312 H655 M631 320 H649 M637 328 H643" style="stroke-width:4"/>'+
+     '<text x="380" y="346" text-anchor="middle" class="lbl">VEHICLE CHASSIS (METAL BODY) = GROUND RETURN</text></g>';
+  if(pts){
+    var P=[["A",150,60],["B",330,60],["C",540,60],["D",640,248]];
+    P.forEach(function(q){
+      s+='<g class="pt" tabindex="0" role="button" data-p="'+q[0]+'" aria-label="Test point '+q[0]+'"><circle cx="'+q[1]+'" cy="'+q[2]+'" r="17"/><text x="'+q[1]+'" y="'+q[2]+'">'+q[0]+'</text></g>';
+    });
+    s+='<g class="mk" id="mk-fuse"><circle class="flash" cx="240" cy="60" r="34" fill="#ffd54a"/><path class="x" d="M222 42 L258 78 M258 42 L222 78"/><text x="240" y="128" text-anchor="middle">BLOWN FUSE (OPEN)</text></g>';
+    s+='<g class="mk" id="mk-resist"><path class="x" d="M385 60 q10 -22 20 0 t20 0 t20 0" style="stroke:#e07b00"/><text x="425" y="128" text-anchor="middle" style="fill:#e07b00">CORRODED CONTACT</text></g>';
+    s+='<g class="mk" id="mk-ground"><path class="x" d="M628 274 L652 298 M652 274 L628 298" style="stroke-width:5"/><text x="618" y="290" text-anchor="end">OPEN GROUND PATH</text></g>';
+  }
+  return s+'</svg>';
+}
+
+/* ---------- current-flow engine ---------- */
+var REDUCED=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+var LOOP=[[95,130],[95,60],[640,60],[640,300],[95,300],[95,240],[95,130]], SEG=[], LTOT=0, flows=[], lastTs=null;
+(function(){ for(var i=0;i<LOOP.length-1;i++){ var a=LOOP[i],b=LOOP[i+1],l=Math.abs(b[0]-a[0])+Math.abs(b[1]-a[1]); SEG.push(l); LTOT+=l; } })();
+function loopPos(s){
+  s=((s%LTOT)+LTOT)%LTOT;
+  for(var i=0;i<SEG.length;i++){
+    if(s<=SEG[i]){ var a=LOOP[i],b=LOOP[i+1],f=SEG[i]?s/SEG[i]:0; return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]; }
+    s-=SEG[i];
+  }
+  return LOOP[0];
+}
+function layout(f){ f.dots.forEach(function(c,i){ var p=loopPos(f.off+i*LTOT/f.dots.length); c.setAttribute("cx",p[0]); c.setAttribute("cy",p[1]); }); }
+function makeFlow(svg){
+  var NS="http://www.w3.org/2000/svg", g=document.createElementNS(NS,"g"), dots=[], i, c;
+  g.style.opacity="0"; g.style.transition="opacity .75s linear"; g.setAttribute("aria-hidden","true");
+  for(i=0;i<16;i++){ c=document.createElementNS(NS,"circle"); c.setAttribute("r","6"); c.setAttribute("fill","#fff"); c.setAttribute("stroke","#1b2a41"); c.setAttribute("stroke-width","2"); g.appendChild(c); dots.push(c); }
+  var first=svg.querySelector(".pt"); if(first) svg.insertBefore(g,first); else svg.appendChild(g);
+  var f={g:g,dots:dots,speed:0,off:0,svg:svg}; flows.push(f); layout(f); return f;
+}
+function tick(ts){
+  var dt=(lastTs===null)?0:Math.min(0.1,(ts-lastTs)/1000); lastTs=ts;
+  flows.forEach(function(f){
+    var on=f.speed>0&&!REDUCED;
+    f.g.style.opacity=on?"1":"0";
+    if(on&&f.svg.closest(".slide.active")){ f.off+=f.speed*dt; layout(f); }
+  });
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+function applyFx(els){ els.forEach(function(e,k){ e.classList.add("fx"); e.style.animationDelay=(0.2+Math.min(k*0.3,2.2))+"s"; }); }
+
+/* ---------- slide 3: safety cards ---------- */
+(function(){
+  var cards=$$("#safeCards .card");
+  cards.forEach(function(c){
+    c.addEventListener("click",function(){
+      c.classList.add("open");
+      $("#safeCount").textContent="Read "+$$("#safeCards .card.open").length+" of 4";
+    });
+  });
+})();
+
+/* ---------- slide 4: symbols ---------- */
+(function(){
+  var S=[
+   {n:"Battery",ic:'<path d="M20 35 H55 M55 15 V55 M70 25 V45 M70 35 H110" stroke="#1b2a41" stroke-width="5" fill="none"/><text x="44" y="12" font-size="16" font-weight="700" fill="#c8372d">+</text>',
+    d:"The source of electrical pressure. On a diagram it shows the long line as positive and the short line as negative.",
+    w:"Everything starts here. A bad or weak battery affects every circuit, so check it first when several things act up at once."},
+   {n:"Fuse",ic:'<path d="M15 35 H40 M90 35 H115" stroke="#1b2a41" stroke-width="5"/><rect x="40" y="20" width="50" height="30" rx="4" fill="#fff" stroke="#1b2a41" stroke-width="4"/><path d="M44 35 q7 -12 14 0 t14 0 t14 0" fill="none" stroke="#1b2a41" stroke-width="3"/>',
+    d:"A deliberate weak link. It opens (melts) when too much current flows, to protect the wiring.",
+    w:"A blown fuse is a symptom. Something caused too much current, so find that cause before you replace it."},
+   {n:"Switch",ic:'<circle cx="35" cy="45" r="6" fill="#1b2a41"/><circle cx="95" cy="45" r="6" fill="#1b2a41"/><path d="M10 45 H35 M95 45 H120 M35 45 L88 20" stroke="#1b2a41" stroke-width="5" fill="none"/>',
+    d:"A control that opens or closes the path. Shown open here; closed, the blade touches the second contact.",
+    w:"Switches wear and corrode. A worn contact can pass some voltage but not enough current for the load."},
+   {n:"Lamp (load)",ic:'<path d="M10 35 H35 M95 35 H120" stroke="#1b2a41" stroke-width="5"/><circle cx="65" cy="35" r="27" fill="#fff" stroke="#1b2a41" stroke-width="4"/><path d="M46 16 L84 54 M84 16 L46 54" stroke="#1b2a41" stroke-width="4"/>',
+    d:"A load turns electrical energy into work: light, motion or heat. Motors and solenoids have their own symbols.",
+    w:"The load is where the voltage is used up. On the ground side of a working load you should read close to 0 V."},
+   {n:"Ground",ic:'<path d="M65 5 V30 M35 30 H95 M45 41 H85 M55 52 H75" stroke="#1b2a41" stroke-width="5" fill="none"/>',
+    d:"The connection back to the vehicle chassis or battery negative. The return path is usually the metal body.",
+    w:"A loose or corroded ground is a very common fault, and it often looks like a bad part. Test it before you replace anything."},
+   {n:"Connector",ic:'<path d="M10 35 H38 M92 35 H120" stroke="#1b2a41" stroke-width="5"/><rect x="38" y="18" width="20" height="34" rx="3" fill="#fff" stroke="#1b2a41" stroke-width="4"/><rect x="72" y="18" width="20" height="34" rx="3" fill="#fff" stroke="#1b2a41" stroke-width="4"/>',
+    d:"A plug or joint where two pieces of wiring meet. Diagrams number the connectors and their pins.",
+    w:"Connectors are a frequent site for corrosion and loose pins, so back-probe them to test."}
+  ];
+  var g=$("#symGrid"), seen={}, html="";
+  S.forEach(function(x,i){
+    html+='<button class="sym" data-i="'+i+'"><svg viewBox="0 0 130 70" aria-hidden="true">'+x.ic+'</svg>'+x.n+'</button>';
+  });
+  g.innerHTML=html;
+  $$(".sym",g).forEach(function(b){
+    b.addEventListener("click",function(){
+      var i=+b.getAttribute("data-i"), x=S[i];
+      $$(".sym",g).forEach(function(o){o.classList.remove("sel")});
+      b.classList.add("sel"); b.classList.add("seen"); seen[i]=true;
+      $("#symInfo").innerHTML='<div class="refade"><h3>'+x.n+'</h3><p><span class="k">What it is: </span>'+x.d+'</p><p><span class="k">Why it matters: </span>'+x.w+'</p></div>';
+      $("#symCount").textContent="Viewed "+Object.keys(seen).length+" of 6";
+    });
+  });
+})();
+
+/* ---------- slide 5: path stepper ---------- */
+(function(){
+  $("#pathSvg").innerHTML=circuitSVG("a-",false);
+  var flowA=makeFlow($("#pathSvg svg"));
+  var T=[
+   "The battery is the source. Current leaves the positive terminal and heads for the first protective device.",
+   "The fuse sits next to the source. It protects the wiring that follows, and it is the first place a fault can open the loop.",
+   "The switch decides whether the path is open or closed. With the switch on, the loop continues to the load.",
+   "The lamp is the load. This is where the electrical energy is used up and turned into light. It stays dark until the loop is complete.",
+   "Current returns to the battery through the metal chassis, not through a second wire. That return completes the loop, so current flows and the lamp lights. It is also why a poor ground can stop a circuit that has good power."
+  ];
+  var dots=$("#pathDots"), step=1, i, h="";
+  for(i=1;i<=5;i++) h+='<div class="dot" data-d="'+i+'">'+i+'</div>';
+  dots.innerHTML=h;
+  function show(){
+    $$("#pathSvg .seg").forEach(function(g){
+      var n=+g.getAttribute("data-s");
+      g.classList.toggle("on",n===step); g.classList.toggle("done",n<step);
+    });
+    $$(".dot",dots).forEach(function(d){
+      var n=+d.getAttribute("data-d");
+      d.classList.toggle("on",n===step); d.classList.toggle("done",n<step);
+    });
+    $("#pathTxt").innerHTML='<span class="k">Step '+step+' of 5. </span>'+T[step-1];
+    $("#pPrev").disabled=(step===1); $("#pNext").disabled=(step===5);
+    $("#a-glow").style.opacity=(step===5)?"0.95":"0";
+    $("#a-blade").style.transform=(step>=3)?"none":"rotate(-28deg)";
+    flowA.speed=(step===5)?140:0;
+  }
+  $("#pPrev").addEventListener("click",function(){ if(step>1){step--;show();} });
+  $("#pNext").addEventListener("click",function(){ if(step<5){step++;show();} });
+  show();
+})();
+
+/* ---------- slide 6: meter settings ---------- */
+(function(){
+  var M=[
+   {n:"DC volts",a:-50,r:[["Use it to","Measure electrical pressure at a point, compared with ground."],["Circuit","ON. The circuit must be powered and operating."],["Leads","Red on the point you are testing. Black on a clean chassis ground."],["A good reading","Close to battery voltage on the power side; close to 0 V on the ground side of a working load."]]},
+   {n:"Resistance (ohms)",a:0,r:[["Use it to","Measure how much a wire or part opposes current."],["Circuit","OFF. Power removed and the part isolated, or the reading is false."],["Leads","Across the part or wire. Lead polarity does not matter."],["A good reading","Near 0 for a good wire. OL means the path is open or the value is beyond range."]]},
+   {n:"Continuity",a:50,r:[["Use it to","Check quickly whether a path is unbroken."],["Circuit","OFF. Power removed, as with resistance."],["Leads","One on each end of the wire, fuse or switch."],["A good reading","A beep and a very low reading. No beep means a break."]]}
+  ];
+  function show(i){
+    var m=M[i];
+    var h=""; m.r.forEach(function(x){ h+="<tr><td>"+x[0]+"</td><td>"+x[1]+"</td></tr>"; });
+    $("#mBody").innerHTML='<div class="refade"><h3 style="font-size:30px;margin:0 0 6px">'+m.n+'</h3><table class="tbl">'+h+'</table></div>';
+    $("#knob").style.transform="rotate("+m.a+"deg)";
+    $$("#mTabs .tab").forEach(function(t,j){ t.classList.toggle("sel",j===i); });
+  }
+  $$("#mTabs .tab").forEach(function(t){
+    t.addEventListener("click",function(){ show(+t.getAttribute("data-m")); });
+  });
+  show(0);
+})();
+
+/* ---------- slide 7: simulator ---------- */
+(function(){
+  $("#simSvg").innerHTML=circuitSVG("s-",true);
+  var flowS=makeFlow($("#simSvg svg")); $("#s-blade").style.transform="none";
+  var V={
+    normal:{A:12.4,B:12.4,C:12.3,D:0.0},
+    fuse:  {A:12.4,B:0.0,C:0.0,D:0.0},
+    resist:{A:12.4,B:12.4,C:7.9,D:0.0},
+    ground:{A:12.4,B:12.4,C:12.4,D:12.4}
+  };
+  var LAMP={normal:0.95,fuse:0,resist:0.3,ground:0};
+  var DX={
+    normal:"Baseline. Voltage stays near battery level all the way to the lamp, then falls to about 0 V on the ground side because the lamp used it. Compare the other cases to this.",
+    fuse:"Battery voltage is present at A and gone at B, so the break is between those two points: the fuse. A fuse usually blows because of something else, so find the cause as well.",
+    resist:"B reads 12.4 V but C reads only 7.9 V. About 4.5 V is being lost between B and C, inside the switch or its connections. The lamp is dim because it receives less voltage.",
+    ground:"Full voltage shows up on the ground side of the lamp (D). No current is flowing, so no voltage is used. The path from the lamp to chassis is open. Power is fine; the ground is not."
+  };
+  var fault="normal", probed={}, now=null, lastVal=0, tw=null, shown=null;
+  var FLOW={normal:140,fuse:0,resist:45,ground:0};
+  function vcolor(v){ var t=Math.max(0,Math.min(1,v/12.4)); return "rgb("+Math.round(90+127*t)+","+Math.round(107-35*t)+","+Math.round(125-110*t)+")"; }
+  function showV(x){ $("#lcdVal").textContent=x.toFixed(1)+" V"; }
+  function tweenTo(v){
+    if(tw) cancelAnimationFrame(tw);
+    if(REDUCED){ lastVal=v; showV(v); return; }
+    var from=lastVal, t0=null;
+    function st(ts){ if(t0===null) t0=ts; var f=Math.min(1,(ts-t0)/750); lastVal=from+(v-from)*f; showV(lastVal); if(f<1) tw=requestAnimationFrame(st); }
+    tw=requestAnimationFrame(st);
+  }
+  function update(){
+    var vals=V[fault], n=Object.keys(probed).length;
+    if(now){ tweenTo(vals[now]); $("#lcdSr").textContent=now+": "+vals[now].toFixed(1)+" volts"; }
+    else { if(tw) cancelAnimationFrame(tw); lastVal=0; $("#lcdVal").textContent="--.-"; $("#lcdSr").textContent=""; }
+    $("#lcdMeta").textContent = now ? "DC VOLTS \u00b7 red lead on "+now+" \u00b7 black on chassis" : "DC VOLTS \u00b7 select a test point";
+    var lg=""; ["A","B","C","D"].forEach(function(k){ if(probed[k]) lg+="<li>"+k+": "+vals[k].toFixed(1)+" V</li>"; });
+    $("#log").innerHTML=lg;
+    $$("#simSvg .pt").forEach(function(g){
+      var k=g.getAttribute("data-p");
+      g.classList.toggle("seen",!!probed[k]); g.classList.toggle("cur",k===now);
+    });
+    $$("#simSvg [data-w]").forEach(function(w){ var k=w.getAttribute("data-w"); w.style.stroke=probed[k]?vcolor(vals[k]):""; });
+    $("#s-glow").style.opacity=LAMP[fault];
+    flowS.speed=FLOW[fault];
+    $$("#simSvg .mk").forEach(function(m){ m.classList.remove("show"); });
+    if(n===4 && fault!=="normal"){ $("#mk-"+fault).classList.add("show"); }
+    if(n===4){
+      if(shown!==fault){ $("#diag").innerHTML='<div class="refade"><b>Diagnosis. </b>'+DX[fault]+'</div>'; shown=fault; }
+    } else { $("#diag").textContent="Probe all four points ("+n+" of 4 done) to unlock the diagnosis."; shown=null; }
+  }
+  function probe(k){ probed[k]=true; now=k; update(); }
+  $$("#simSvg .pt").forEach(function(g){
+    g.addEventListener("click",function(){ probe(g.getAttribute("data-p")); });
+    g.addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); probe(g.getAttribute("data-p")); } });
+  });
+  $$("input[name=fault]").forEach(function(r){
+    r.addEventListener("change",function(){ fault=r.value; probed={}; now=null; update(); });
+  });
+  update();
+})();
+
+/* ---------- slide 8: matching ---------- */
+(function(){
+  var R=[
+   {id:"fuse",r:"12.4 V before the fuse<br>0.0 V after the fuse"},
+   {id:"ground",r:"12.4 V at every test point,<br>including the lamp’s ground side"},
+   {id:"resist",r:"12.4 V after the fuse<br>7.9 V after the switch"}
+  ];
+  var C=[["fuse","Open fuse"],["ground","Open ground path"],["resist","High resistance in the switch"],["battery","Discharged battery"]];
+  var rows="", pool="", sel=null, i;
+  for(i=0;i<R.length;i++){
+    rows+='<div class="mrow"><div class="reading"><b>Readings, case '+(i+1)+'</b>'+R[i].r+'</div><div class="arrow">&rarr;</div><div class="drop" tabindex="0" data-ans="'+R[i].id+'" role="button" aria-label="Drop zone for case '+(i+1)+'">Drop a cause here</div></div>';
+  }
+  $("#mrows").innerHTML=rows;
+  C.forEach(function(c){ pool+='<button class="chip" draggable="true" data-id="'+c[0]+'">'+c[1]+'</button>'; });
+  var poolEl=$("#pool"); poolEl.innerHTML=pool;
+
+  function place(drop,chip){
+    var ex=$(".chip",drop);
+    if(ex && ex!==chip){ poolEl.appendChild(ex); }
+    drop.textContent=""; drop.appendChild(chip);
+    chip.classList.remove("sel"); sel=null;
+  }
+  function chips(){ return $$(".chip",$("#s8")); }
+  function bind(chip){
+    chip.addEventListener("dragstart",function(e){
+      if(chip.classList.contains("ok")){e.preventDefault();return;}
+      e.dataTransfer.setData("text/plain",chip.getAttribute("data-id"));
+    });
+    chip.addEventListener("click",function(e){
+      e.stopPropagation();
+      if(chip.classList.contains("ok")) return;
+      var p=chip.parentNode;
+      if(p.classList.contains("drop")){ // return to pool
+        poolEl.appendChild(chip); p.textContent="Drop a cause here"; chip.classList.remove("bad"); return;
+      }
+      chips().forEach(function(c){c.classList.remove("sel")});
+      chip.classList.add("sel"); sel=chip;
+    });
+  }
+  chips().forEach(bind);
+  $$("#s8 .drop").forEach(function(d){
+    d.addEventListener("dragover",function(e){e.preventDefault();d.classList.add("over");});
+    d.addEventListener("dragleave",function(){d.classList.remove("over");});
+    d.addEventListener("drop",function(e){
+      e.preventDefault(); d.classList.remove("over");
+      var id=e.dataTransfer.getData("text/plain");
+      var chip=$('.chip[data-id="'+id+'"]',$("#s8"));
+      if(chip && !chip.classList.contains("ok") && !(d.firstChild && d.firstChild.classList && d.firstChild.classList.contains("ok"))) { chip.classList.remove("bad"); place(d,chip); }
+    });
+    function tryPlace(){
+      if(sel && !(d.firstChild && d.firstChild.classList && d.firstChild.classList.contains("ok"))){ sel.classList.remove("bad"); place(d,sel); }
+    }
+    d.addEventListener("click",tryPlace);
+    d.addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); tryPlace(); } });
+  });
+  $("#mCheck").addEventListener("click",function(){
+    var ok=0, filled=0;
+    $$("#s8 .drop").forEach(function(d){
+      var chip=$(".chip",d); if(!chip) return;
+      filled++;
+      if(chip.classList.contains("ok")){ ok++; return; }
+      if(chip.getAttribute("data-id")===d.getAttribute("data-ans")){ chip.classList.add("ok"); chip.setAttribute("draggable","false"); ok++; }
+      else { chip.classList.add("bad"); setTimeout(function(){ if(chip.classList.contains("bad")){ chip.classList.remove("bad"); poolEl.appendChild(chip); d.textContent="Drop a cause here"; } },1400); }
+    });
+    var m=$("#mmsg");
+    if(ok===3){ m.style.color="#2e7d32"; m.textContent="All 3 correct. Each cause leaves its own pattern of readings."; }
+    else if(filled<3){ m.style.color="#5b6b7c"; m.textContent="Place a cause on every reading, then check."; }
+    else { m.style.color="#c8372d"; m.textContent=ok+" of 3 correct. Incorrect ones go back to the list. Compare each case with the simulation."; }
+  });
+})();
+
+/* ---------- slide 9: knowledge check ---------- */
+(function(){
+  var Q=[
+   {q:"With the circuit switched on, you read 12.4 V on the battery side of a fuse and 0 V on the other side. What does this show?",
+    o:["The battery is discharged","The fuse is open (blown)","The ground connection is bad","The lamp has failed"],c:1,
+    w:"Voltage goes in but does not come out, so the path is open between those two points, inside the fuse. A discharged battery would not show 12.4 V."},
+   {q:"A lamp will not light. Measured to chassis ground, you read 12.4 V on both of its terminals. Where is the most likely fault?",
+    o:["A blown fuse before the lamp","A corroded switch","An open in the ground path after the lamp","A weak battery"],c:2,
+    w:"Supply voltage on both sides means no current is flowing and the ground side is not reaching ground. A blown fuse or bad switch would leave little or no voltage at the lamp."},
+   {q:"You want to check voltage at a lamp socket while the circuit is operating. Which meter setting do you use?",
+    o:["DC volts","Ohms","Continuity","Amps, in series"],c:0,
+    w:"Voltage is measured on a live circuit. Ohms and continuity are for circuits with the power off."},
+   {q:"Which step is required before you measure the resistance of a wire or component?",
+    o:["Connect the black lead to the positive battery terminal","Turn the switch on so the circuit is live","Set the meter to its highest voltage range","Turn the circuit off and isolate the part"],c:3,
+    w:"Power on the circuit gives false readings and can damage the meter. Resistance is read with the part de-energized and isolated."},
+   {q:"The lamp is dim. You read 12.4 V after the fuse, 7.9 V after the switch, and about 0 V on the lamp’s ground side. Where is the unwanted resistance?",
+    o:["In the fuse","Between the point after the fuse and the point after the switch","In the ground path","In the battery"],c:1,
+    w:"Voltage is lost where two readings differ: 12.4 V falls to 7.9 V across the switch and its connections. The fuse passed full voltage, so it is fine."}
+  ];
+  var idx=0, score=0, box=$("#quiz");
+  function render(){
+    var q=Q[idx], h='<span class="tag">Knowledge check</span><div class="qn">Question '+(idx+1)+' of '+Q.length+'</div><div class="q">'+q.q+'</div><div class="opts">';
+    q.o.forEach(function(t,i){ h+='<button class="opt" data-i="'+i+'">'+t+'</button>'; });
+    h+='</div><div id="fb" aria-live="polite"></div><button class="btn" id="qNext" style="display:none"></button>';
+    box.innerHTML=h;
+    applyFx($$(".tag,.qn,.q,.opt",box));
+    $$(".opt",box).forEach(function(b){
+      b.addEventListener("click",function(){
+        var i=+b.getAttribute("data-i"), ok=(i===q.c);
+        $$(".opt",box).forEach(function(o){ o.disabled=true; });
+        b.classList.add(ok?"right":"wrong");
+        if(!ok) $$(".opt",box)[q.c].classList.add("right");
+        if(ok) score++;
+        $("#fb").innerHTML='<div class="refade">'+(ok?'<b class="r">Correct. </b>':'<b class="w">Not quite. </b>')+q.w+'</div>';
+        var n=$("#qNext"); n.style.display="inline-block"; n.textContent=(idx===Q.length-1)?"See results":"Next question";
+        n.addEventListener("click",function(){ idx++; if(idx<Q.length) render(); else results(); });
+        n.focus();
+      });
+    });
+  }
+  function results(){
+    quizScore=score;
+    var pass=score>=4;
+    box.innerHTML='<span class="tag">Knowledge check</span><h2 tabindex="-1">Results</h2><div class="score">'+score+' / '+Q.length+'</div>'+
+      '<p style="margin-top:10px">'+(pass?'You passed. Select Next to see the summary.':'The passing score is 4 of 5. Review the simulation on slide 7, then try again.')+'</p>'+
+      '<div style="display:flex;gap:14px;margin-top:14px"><button class="btn alt" id="qRetry">Try again</button></div>';
+    applyFx($$(".tag,h2,.score,p,.btn",box));
+    $("#qRetry").addEventListener("click",function(){ idx=0; score=0; quizScore=null; render(); });
+  }
+  render();
+})();
+
+/* ---------- slide 10: summary ---------- */
+function updateSummary(){
+  var f=$("#finalScore"), m=$("#finalMsg");
+  if(quizScore===null){ f.textContent="Not taken"; m.textContent="Complete the knowledge check on the previous slide to see your result here."; }
+  else { f.textContent=quizScore+" / 5"; m.textContent=(quizScore>=4)?"Passed. You can now trace a simple circuit and use voltage readings to narrow down where it fails.":"Below the 4 of 5 pass mark. Go back to the knowledge check to try again."; }
+}
+$("#restart").addEventListener("click",function(){ location.reload(); });
+
+/* ---------- entrance builds ---------- */
+var FX=[["#s1 .tag","#s1 h1","#s1 .sub","#startBtn","#s1 > svg"],
+ ["#s2 .tag","#s2 h2","#s2 .lead","#s2 .obj","#s2 .meta"],
+ ["#s3 .tag","#s3 h2","#s3 .lead","#s3 .card"],
+ ["#s4 .tag","#s4 h2","#s4 .lead","#s4 .sym","#symInfo"],
+ ["#s5 .tag","#s5 h2","#pathSvg","#pathDots","#s5 .panel","#pBtns"],
+ ["#s6 .tag","#s6 h2","#mTabs","#s6 .cols > .panel","#s6 .rule"],
+ ["#s7 .tag","#s7 h2","#s7 .lead","#s7 .cols > div:first-child","#s7 .cols > div:last-child > .panel","#s7 .lcd","#log","#diag"],
+ ["#s8 .tag","#s8 h2","#s8 .lead","#s8 .mrow","#pool","#mBtns"],
+ [],
+ ["#s10 .tag","#s10 h2","#s10 .take .panel","#s10 > .panel"]];
+FX.forEach(function(list,i){
+  var els=[]; list.forEach(function(sel){ $$(sel,slides[i]).forEach(function(e){ els.push(e); }); });
+  applyFx(els);
+});
+
+go(0);
+})();
+</script>
+</body>
+</html>
