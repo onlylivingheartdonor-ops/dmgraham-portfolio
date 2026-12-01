@@ -49,10 +49,31 @@
     "url": "presentations/training-proposal/index.html"
   },
   {
-  "title": "Reading a Wiring Diagram and Testing a Circuit",
-  "label": "INTERACTIVE MODULE",
-  "description": "A short technician module on tracing a circuit and using a multimeter to find an open, a high-resistance connection and a bad ground. Includes a meter simulation and a scored knowledge check.",
-  "icon": "icons/wiring-diagram.png",
-  "url": "presentations/wiring-diagram/Wiring_Diagram_Multimeter_Module.html"
-}
+    "title": "Getting People to Use AI, Responsibly",
+    "label": "AI ENABLEMENT",
+    "description": "An interactive guide for learning teams on getting people to use AI tools well: what AI does well and badly, better prompts, a review checklist, data handling and a pilot plan. Fictional organization, illustrative content.",
+    "icon": "icons/ai-guide.jpg",
+    "url": "presentations/ai-guide/index.html"
+  },
+  {
+    "title": "Listening and Asking Better Questions",
+    "label": "SELF-PACED COURSE",
+    "description": "A 15-minute Articulate Rise course on listening and questioning at work, with a branching scenario and knowledge checks. Adapted from public FEMA material; the scenario is fictional.",
+    "icon": "icons/listening-course.jpg",
+    "url": "presentations/listening-course/index.html"
+  },
+  {
+    "title": "Course Makeover: FEMA Effective Communication",
+    "label": "BEFORE / AFTER",
+    "description": "Two before/after redesigns of a FEMA classroom lesson, with notes on what changed and why.",
+    "icon": "icons/listening-makeover.jpg",
+    "url": "presentations/listening-makeover/index.html"
+  },
+  {
+    "title": "Reading a Wiring Diagram and Testing a Circuit",
+    "label": "INTERACTIVE MODULE",
+    "description": "A short technician module on tracing a circuit and using a multimeter to find an open, a high-resistance connection and a bad ground. Includes a meter simulation and a scored knowledge check.",
+    "icon": "icons/wiring-diagram.png",
+    "url": "presentations/wiring-diagram/Wiring_Diagram_Multimeter_Module.html"
+  }
 ]
