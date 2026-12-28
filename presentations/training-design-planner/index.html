@@ -56,6 +56,8 @@ figcaption p { margin:0; }
 .btn { display:inline-block; background:var(--gold); color:var(--ink); font-weight:600; text-decoration:none; padding:13px 24px; border-radius:99px; }
 .btn:hover { background:var(--gold-light); }
 .btns { display:flex; flex-wrap:wrap; gap:8px 20px; align-items:center; margin:0 0 16px; }
+.how { margin:24px 0 16px; padding-left:1.4em; max-width:66ch; }
+.how li { margin-bottom:10px; padding-left:4px; }
 .change { border-top:1px solid var(--line); padding:28px 0; }
 .change:last-child { padding-bottom:0; }
 .ba { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:32px; }
@@ -100,6 +102,7 @@ footer p { margin:0; color:var(--quiet); }
     <p class="kicker">Claude skill + video</p>
     <h1>Training Design Planner</h1>
     <p class="lead">A Claude skill that turns “we need some training” into a full training plan. A skill is a set of written instructions that Claude follows.</p>
+    <p><a href="#get-the-skill">Get the skill</a></p>
 
     <video class="video" controls preload="metadata" playsinline poster="video-poster.jpg" aria-label="What a Claude skill can do, a 75-second captioned video">
       <source src="what-a-claude-skill-can-do.mp4" type="video/mp4">
@@ -155,6 +158,23 @@ footer p { margin:0; color:var(--quiet); }
         <p class="note">You’ll see “to confirm” often. That’s on purpose: the plan marks what nobody has confirmed yet instead of guessing.</p>
       </div>
     </div>
+  </section>
+
+  <section id="get-the-skill">
+    <h2>Get the skill</h2>
+    <p>A Claude skill is a set of instructions you add to your own Claude account. This one is free. Once it’s added, just ask Claude to help you plan some training.</p>
+    <p><strong>It works two ways:</strong> Claude asks you questions in the chat, or you fill in a form. The download below has both. Your answers aren’t sent to me.</p>
+    <div class="btns">
+      <a class="btn" href="https://github.com/onlylivingheartdonor-ops/training-design-planner/raw/main/training-design-planner-with-form.zip">Download the skill</a>
+      <a href="https://github.com/onlylivingheartdonor-ops/training-design-planner/blob/main/form-version/skills/training-design-planner/assets/training-planner-form.html" target="_blank" rel="noopener">Look the form’s file over first</a>
+    </div>
+    <ol class="how">
+      <li><strong>Download it</strong> and leave it zipped.</li>
+      <li><strong>Add it to Claude.</strong> Open Customize, then Plugins. Press Add, choose Upload plugin, and pick the file.</li>
+      <li><strong>Start a new chat</strong> and type “Help me plan some training.”</li>
+    </ol>
+    <p id="get-the-form"><em>Came here from the skill? You have the chat version. Remove it first, then follow the steps above to get the form too.</em></p>
+    <p class="note">You need a Claude account. I haven’t tested it on Claude’s free plan.</p>
   </section>
 
   <section>
