@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Training Design Planner, a Claude skill — David M. Graham</title>
+<meta name="description" content="A Claude skill that turns “we need some training” into a full training plan. Designed and directed by David M. Graham, built with Claude.">
+<meta name="author" content="David M. Graham">
+<meta property="og:title" content="Training Design Planner, a Claude skill">
+<meta property="og:description" content="Turns “we need some training” into a full training plan. A 75-second video, a sample plan and what testing changed.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<style>
+/* Colors and type match the portfolio home page. */
+:root { --gold:#C9920A; --gold-light:#F4B942; --cream:#F7F5F0; --ink:#0D0D0F; --card:#141420; --line:#2A2A3C; --text:#C4C4CC; --quiet:#A1A1AA; }
+*, *::before, *::after { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { margin:0; background:var(--ink); color:var(--text); font:400 17px/1.65 'DM Sans',system-ui,sans-serif; }
+h1, h2 { font-family:'Playfair Display',Georgia,serif; color:var(--cream); font-weight:700; letter-spacing:-.01em; text-wrap:balance; }
+h1 { font-size:clamp(2.4rem,6vw,4rem); line-height:1.08; margin:0 0 16px; }
+h2 { font-size:clamp(1.8rem,4vw,2.5rem); line-height:1.15; margin:0 0 16px; }
+h3 { font-size:1.15rem; line-height:1.35; margin:0 0 8px; color:var(--cream); font-weight:600; }
+p { margin:0 0 16px; max-width:66ch; }
+strong { color:var(--cream); font-weight:600; }
+img, video { display:block; max-width:100%; height:auto; }
+a { color:var(--gold-light); text-underline-offset:3px; }
+:focus-visible { outline:3px solid var(--gold-light); outline-offset:3px; }
+.skip { position:absolute; left:-9999px; }
+.skip:focus { left:12px; top:12px; background:var(--cream); color:var(--ink); padding:10px 16px; z-index:10; }
+.wrap { max-width:1000px; margin:0 auto; padding:0 24px; }
+.top { border-bottom:1px solid #1E1E2E; }
+.top .wrap { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:4px 20px; min-height:64px; padding-block:8px; }
+.top a { color:var(--text); text-decoration:none; font-size:.95rem; padding:8px 0; }
+.top a:hover { color:var(--gold-light); }
+.top .name { font:700 1.1rem 'Playfair Display',Georgia,serif; color:var(--cream); }
+.kicker { color:var(--gold); font-size:.8rem; font-weight:500; letter-spacing:.14em; text-transform:uppercase; margin-bottom:12px; }
+.lead { font-size:1.2rem; line-height:1.55; }
+.intro { padding-top:48px; }
+section { padding:64px 0 0; }
+.video { width:100%; aspect-ratio:16/9; background:#000; border:1px solid var(--line); border-radius:16px; margin-top:28px; }
+details { margin-top:12px; }
+summary { cursor:pointer; color:var(--quiet); padding:8px 0; font-size:.95rem; }
+summary:hover { color:var(--gold-light); }
+blockquote { margin:0 0 24px; padding:0; }
+blockquote p { font:italic 700 clamp(1.4rem,3.2vw,2rem)/1.35 'Playfair Display',Georgia,serif; color:var(--cream); max-width:30em; margin:0 0 10px; }
+.note { font-size:.93rem; color:var(--quiet); }
+.shots { display:grid; gap:36px; margin-top:32px; }
+figure { margin:0; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.7fr); gap:28px; align-items:center; }
+figure img { width:100%; background:#fff; border-radius:12px; padding:10px; }
+figcaption p { margin:0; }
+.tap { display:none; }
+.plan { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:32px; align-items:center; margin-top:44px; background:var(--card); border:1px solid var(--line); border-radius:20px; padding:32px; }
+.plan img { width:100%; border-radius:8px; }
+.btn { display:inline-block; background:var(--gold); color:var(--ink); font-weight:600; text-decoration:none; padding:13px 24px; border-radius:99px; }
+.btn:hover { background:var(--gold-light); }
+.btns { display:flex; flex-wrap:wrap; gap:8px 20px; align-items:center; margin:0 0 16px; }
+.change { border-top:1px solid var(--line); padding:28px 0; }
+.change:last-child { padding-bottom:0; }
+.ba { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:32px; }
+.ba p { margin:0; }
+.ba b { display:block; font-size:.9rem; font-weight:600; margin-bottom:4px; }
+.before b { color:var(--quiet); }
+.after b { color:var(--gold-light); }
+.steps { overflow-x:auto; margin-top:20px; border-radius:12px; }
+.steps img { width:100%; min-width:680px; background:#fff; border-radius:12px; padding:6px; }
+.who { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:20px; margin:24px 0; }
+.who div { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:24px 26px; }
+.who ul { margin:0; padding-left:1.1em; }
+.who li { margin-bottom:6px; }
+footer { border-top:1px solid #1E1E2E; margin-top:72px; padding:28px 0; font-size:.93rem; }
+footer .wrap { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px 24px; }
+footer p { margin:0; color:var(--quiet); }
+@media (max-width:760px) {
+  .intro { padding-top:32px; }
+  section { padding-top:52px; }
+  figure, .plan, .ba, .who { grid-template-columns:minmax(0,1fr); gap:16px; }
+  .plan { padding:22px; gap:24px; }
+  figure img { padding:4px; }
+  .tap { display:block; }
+}
+@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="name" href="../../index.html">David M. Graham</a>
+    <a href="../../index.html#presentations">← Back to all my work</a>
+  </div>
+</header>
+
+<main id="main">
+<div class="wrap">
+
+  <div class="intro">
+    <p class="kicker">Claude skill + video</p>
+    <h1>Training Design Planner</h1>
+    <p class="lead">A Claude skill that turns “we need some training” into a full training plan. A skill is a set of written instructions that Claude follows.</p>
+
+    <video class="video" controls preload="metadata" playsinline poster="video-poster.jpg" aria-label="What a Claude skill can do, a 75-second captioned video">
+      <source src="what-a-claude-skill-can-do.mp4" type="video/mp4">
+      Your browser can’t play this video. <a href="what-a-claude-skill-can-do.mp4">Download it instead</a>.
+    </video>
+    <details>
+      <summary>75 seconds, with captions. Read the words instead</summary>
+      <p>Your boss stops by your desk. “We need some training. Can you put something together?” Sure. Then you sit down, open a blank page, and wonder where to start.</p>
+      <p>What if someone who’s done this for years could walk you through it? That’s what a Claude skill can do. It’s a set of written instructions that Claude follows, so you don’t have to figure out what to ask.</p>
+      <p>This one plans training. It opens a simple form and starts with an easy question: “What’s been happening that made training come up?” You answer in your own words. It makes a suggestion. Like it? Accept it. Don’t like it? Reject it, or ask it to try again. And if you don’t know the answer, just say so. It tells you who to ask, and what to ask them. Step by step, the blank page fills up.</p>
+      <p>Then press one button. You get a Word document with a schedule, checklists, and a storyboard for the training itself. And right on top, a short summary for your boss.</p>
+      <p>That’s one skill, for one job. So what do you do over and over? There may be a skill for that.</p>
+    </details>
+  </div>
+
+  <section>
+    <h2>The problem</h2>
+    <blockquote>
+      <p>“Easily 95% of the time, managers say ‘we need training’ either because their bosses have told them, or they’ve run out of ideas on their own.”</p>
+    </blockquote>
+    <p>That’s my estimate from experience, not research. Either way, someone ends up with a blank page and a deadline. I wanted a tool that asks what an experienced training designer would ask, in plain words, and doesn’t mind hearing “I don’t know.”</p>
+  </section>
+
+  <section>
+    <h2>What I built</h2>
+    <p>The skill leads to a form with ten short steps. The last step writes the whole plan as a Word document.</p>
+    <p class="note tap">Tap a picture to see it larger.</p>
+
+    <div class="shots">
+      <figure>
+        <figcaption><h3>It starts with what’s going on</h3><p>Rough words are fine.</p></figcaption>
+        <a href="form-question.png" target="_blank" rel="noopener"><img src="form-question.png" width="787" height="387" alt="Step 1 of 10, “What is this training for?” The question “What’s been happening that made training come up?” is answered “HR used Claude to build an employee schedule and a dashboard. My boss was impressed.” Below it is an “I don’t know” button."></a>
+      </figure>
+      <figure>
+        <figcaption><h3>It suggests, and you decide</h3><p>Every suggestion can be accepted, rejected, tried again or commented on.</p></figcaption>
+        <a href="form-suggestion.png" target="_blank" rel="noopener"><img src="form-suggestion.png" width="797" height="487" alt="A suggested goal: “Employees take the initiative to use Claude to create solutions for their own work.” Four buttons below it read Accept, Reject, Try again and Feedback."></a>
+      </figure>
+      <figure>
+        <figcaption><h3>“I don’t know” gets help</h3><p>It names who would know and what to ask them. Then you carry on.</p></figcaption>
+        <a href="form-dont-know.png" target="_blank" rel="noopener"><img src="form-dont-know.png" width="787" height="267" alt="After “I don’t know,” the form says: “That’s fine. Here’s who would know. Ask: a supervisor, or two or three of the people who do the work. Show me how you do this today. Where does it go wrong? You can carry on. The plan will show this as open.”"></a>
+      </figure>
+    </div>
+
+    <div class="plan">
+      <a href="sample-training-plan.pdf" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="plan-first-page.jpg" alt=""></a>
+      <div>
+        <h3>See a plan it made</h3>
+        <p>This is the form’s own output, unedited: a summary for the boss, a storyboard, a schedule, checklists and a scoring sheet. The company is made up.</p>
+        <div class="btns">
+          <a class="btn" href="sample-training-plan.pdf" target="_blank" rel="noopener">Open the sample plan</a>
+          <a href="sample-training-plan.docx" download>Get the Word file</a>
+        </div>
+        <p class="note">You’ll see “to confirm” often. That’s on purpose: the plan marks what nobody has confirmed yet instead of guessing.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>What testing changed</h2>
+    <p>I ran it myself as a beginner. Claude also played three made-up users, which can find gaps in the instructions but can’t show how real people would react.</p>
+
+    <div class="change">
+      <h3>I couldn’t read my own progress bar</h3>
+      <div class="ba">
+        <div class="before"><b>Before</b><p>A row of circles and step names, with nothing to explain them. To me, it looked like plain words.</p></div>
+        <div class="after"><b>After</b><p>Ten named, colored steps stay in view. Each one says “To do” or “Done.”</p></div>
+      </div>
+      <div class="steps" tabindex="0" role="group" aria-label="Picture of the ten steps, scrolls sideways on small screens"><img src="form-steps.png" width="1082" height="84" alt="The ten steps: Goal, marked Done, then Cause, Learners, Measure, Check, Managers, Dates, Delivery, Content and Your plan."></div>
+    </div>
+
+    <div class="change">
+      <h3>It kept asking people who didn’t know</h3>
+      <div class="ba">
+        <div class="before"><b>Before</b><p>One made-up user said “I don’t know” in twelve different ways, then asked, “Should I be doing this?”</p></div>
+        <div class="after"><b>After</b><p>“I don’t know” is a button. Open questions go into one list in the plan, with who should answer each.</p></div>
+      </div>
+    </div>
+
+    <div class="change">
+      <h3>It told managers training wasn’t the answer</h3>
+      <div class="ba">
+        <div class="before"><b>Before</b><p>If training didn’t look like the answer, it said so and stopped. Managers would get defensive, and many have to deliver training anyway.</p></div>
+        <div class="after"><b>After</b><p>It gently mentions what else may be worth a look, and keeps going.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>How it was made</h2>
+    <p>I designed and directed it. Claude built it.</p>
+    <div class="who">
+      <div><h3>What I did</h3><ul><li>Set the method, the questions and the rules</li><li>Decided how it should look and sound</li><li>Tested it and chose what to change</li><li>Approved the video script and made the narration with text-to-speech</li></ul></div>
+      <div><h3>What Claude did</h3><ul><li>Wrote the skill’s instructions to my direction</li><li>Built the form and the Word document it makes</li><li>Played the three made-up users</li><li>Drew and animated the video</li></ul></div>
+    </div>
+  </section>
+
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>© 2026 David M. Graham</p>
+    <a href="../../about.html#contact">Get in touch</a>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,5 +1,12 @@
 [
   {
+    "title": "Training Design Planner: A Claude Skill",
+    "label": "CLAUDE SKILL + VIDEO",
+    "description": "A Claude skill that turns \"we need some training\" into a full training plan. Includes a 75-second video, a sample plan and what testing changed. Fictional company.",
+    "icon": "icons/training-design-planner.jpg",
+    "url": "presentations/training-design-planner/index.html"
+  },
+  {
     "title": "Death by PowerPoint",
     "description": "A full-featured HTML5 presentation on avoiding common PowerPoint mistakes — built with custom animation engine, branching audio, and an interactive quiz. *WARNING* Has strobe-like effects which can trigger reactions in some people.",
     "icon": "icons/dbp.png",
